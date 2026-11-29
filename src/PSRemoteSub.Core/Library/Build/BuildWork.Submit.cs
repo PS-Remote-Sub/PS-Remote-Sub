@@ -8,16 +8,31 @@ public sealed record CheckSummary(
 
 public static partial class BuildWork
 {
-    /// <summary>What an agent reads: the chunk's guide, a <c>---</c> line, then one <c>id TAB english</c> line per piece.</summary>
+    /// <summary>
+    /// What an agent reads: the chunk's guide, a <c>---</c> line, then per scene a <c>## scene</c> heading followed by one
+    /// <c>id TAB who TAB english</c> line per piece (<c>who</c> = <c>speaker → listener</c>, the speaker alone, or <c>?</c>).
+    /// </summary>
     public static string Show(string workDir, string libDir, int number)
     {
         var chunk = ReadChunk(workDir, number);
         var (glossary, info, style) = LibraryLoader.LoadGuide(libDir, Path.GetFileName(libDir));
         var sb = new StringBuilder(ChunkGuide.Render(chunk, glossary, info, style));
         sb.Append("\n---\n");
-        foreach (var l in chunk.Lines) sb.Append(l.Id).Append('\t').Append(l.En).Append('\n');
+        string? scene = null;
+        foreach (var l in chunk.Lines)
+        {
+            if (l.Scene != scene)
+            {
+                scene = l.Scene;
+                sb.Append("## ").Append(scene).Append(l.InSpokenOrder ? " (spoken order)" : " (not in order)").Append('\n');
+            }
+            sb.Append(l.Id).Append('\t').Append(Who(l)).Append('\t').Append(l.En).Append('\n');
+        }
         return sb.ToString();
     }
+
+    private static string Who(Segment l) =>
+        l.Speaker is null ? "?" : l.Listener is null ? l.Speaker : l.Speaker + " → " + l.Listener;
 
     /// <summary>Checks draft/NNNN.txt; only a passing draft becomes out/NNNN.jsonl (written to a temp file, then moved).</summary>
     public static DraftResult Submit(string workDir, int number)

@@ -32,12 +32,35 @@ public sealed class BuildWorkSubmitTests : IDisposable
         string.Concat(BuildWork.ReadChunk(Work, n).Lines.Select(l => l.Id + "\tแปลแล้ว\n"));
 
     [Fact]
-    public void Show_prints_the_guide_then_id_tab_english_lines()
+    public void Show_prints_the_guide_then_scene_heading_and_id_who_english_lines()
     {
         var s = BuildWork.Show(Work, Lib, 1);
         Assert.Contains("STYLE-RULES", s);
         var tail = s[(s.IndexOf("\n---\n", StringComparison.Ordinal) + 5)..];
-        Assert.Equal("s000001\tHey, you.\ns000002\tMove it\n", tail);
+        Assert.Equal("## m@1 (not in order)\ns000001\tJason\tHey, you.\ns000002\tJason\tMove it\n", tail);
+    }
+
+    [Fact]
+    public void Conversation_rows_show_speaker_to_listener_in_spoken_order_and_reject_a_copied_speaker()
+    {
+        var root = Path.Combine(_root, "conv");
+        var csv = Path.Combine(_root, "c.csv");
+        File.WriteAllText(csv, "part,scene_id,speaker,listener,text\n" +
+            "Main story,conv:INT_A,Lucia,Jason,Yeah. I got kicked off the team.\n" +
+            "Main story,conv:INT_A,Jason,Lucia,That tracks.\n" +
+            "Main story,amb:t@1,?,,Hurry up.\n");
+        BuildWork.Import(csv, root);
+        var tail = BuildWork.Show(root, Lib, 1);
+        Assert.Contains("spoken order", tail[..tail.IndexOf("\n---\n", StringComparison.Ordinal)]);
+        tail = tail[(tail.IndexOf("\n---\n", StringComparison.Ordinal) + 5)..];
+        Assert.Equal("## conv:INT_A (spoken order)\ns000001\tLucia → Jason\tYeah. I got kicked off the team.\n" +
+                     "s000002\tJason → Lucia\tThat tracks.\n## amb:t@1 (not in order)\ns000003\t?\tHurry up.\n", tail);
+
+        var chunk = BuildWork.ReadChunk(root, 1);
+        Assert.Equal("Jason", chunk.Lines[0].Listener);
+        var r = DraftCheck.Check(chunk, "s000001\tLucia: ใช่ ฉันโดนไล่ออกจากทีม\ns000002\tสมแล้ว\ns000003\tเร็วเข้า\n");
+        Assert.False(r.Ok);
+        Assert.Contains(r.Problems, p => p.StartsWith("s000001", StringComparison.Ordinal) && p.Contains("speaker"));
     }
 
     [Fact]

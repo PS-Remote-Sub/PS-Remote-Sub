@@ -9,11 +9,11 @@ const string Usage = """
           library/<game>/pending.jsonl ({"en","th","speaker"?}) -> subtitles.jsonl (rows without "th" are skipped)
       LibraryTool pack <version YYYYMMDD.N> <outDir>
     scene library build (work/<game>, output library/<game>):
-      LibraryTool import <game> <dialogue_by_scene.csv>
+      LibraryTool import <game> <dialogue_for_library.csv | dialogue_by_scene.csv> [max lines per chunk, default 200]
       LibraryTool show <game> <chunk>
       LibraryTool submit <game> <chunk>
       LibraryTool check <game>
-      LibraryTool assemble <game> <version YYYYMMDD.N>
+      LibraryTool assemble <game> <version YYYYMMDD.N> [source, default sonnet]
     """;
 
 Console.OutputEncoding = new UTF8Encoding(false);
@@ -83,9 +83,11 @@ static int Run(string[] args)
             if (packed == 0) return Fail("no library with manifest.json found");
             return 0;
         }
-        case "import" when args.Length == 3:
+        case "import" when args.Length is 3 or 4:
         {
-            var r = BuildWork.Import(args[2], Work(args[1]));
+            var max = 200;
+            if (args.Length == 4 && !TryChunk(args[3], out max)) return Fail($"bad chunk size '{args[3]}'");
+            var r = BuildWork.Import(args[2], Work(args[1]), max);
             Console.WriteLine($"rows {r.Rows}, segments {r.Segments}, chunks {r.Chunks}");
             return 0;
         }
@@ -114,10 +116,10 @@ static int Run(string[] args)
             Console.WriteLine($"passed {s.Passed.Count}/{s.Total}, failed {s.Failed.Count}, missing {s.Missing.Count}");
             return 0;
         }
-        case "assemble" when args.Length == 3:
+        case "assemble" when args.Length is 3 or 4:
         {
             if (!LibraryVersion.TryParse(args[2], out var version)) return Fail($"bad version '{args[2]}'");
-            var n = BuildWork.Assemble(Work(args[1]), Next(args[1]), version);
+            var n = BuildWork.Assemble(Work(args[1]), Next(args[1]), version, args.Length == 4 ? args[3] : "sonnet");
             Console.WriteLine($"assembled {n} lines -> {Next(args[1])}");
             return 0;
         }

@@ -18,20 +18,25 @@ public static class ChunkGuide
         var sb = new StringBuilder();
         var parts = chunk.Lines.Select(l => l.Part).Distinct(StringComparer.Ordinal);
         sb.Append("# Chunk ").Append(chunk.Name).Append(" — ").AppendLine(string.Join(", ", parts));
-        sb.AppendLine("Lines come from the same game scene but are NOT in spoken order; translate each line on its own.");
+        if (chunk.Lines.Any(l => l.InSpokenOrder))
+            sb.AppendLine("Lines under a `conv:` heading are one scripted conversation in spoken order, each with its speaker → listener: "
+                + "read the whole conversation first and translate with that context (who talks to whom, tone, what was said before). "
+                + "Lines under an `amb:` heading are separate barks of one voice, NOT in spoken order; translate each on its own.");
+        else
+            sb.AppendLine("Lines come from the same game scene but are NOT in spoken order; translate each line on its own.");
         sb.AppendLine();
         sb.AppendLine("## Style guide").AppendLine((style ?? "").Trim()).AppendLine();
 
         var people = new List<GameCharacter>();
         foreach (var name in AlwaysPeople)
             if (info.Characters.FirstOrDefault(c => c.En == name) is { } c && !people.Contains(c)) people.Add(c);
-        foreach (var label in chunk.Lines.Select(l => l.Speaker).Distinct(StringComparer.Ordinal))
+        foreach (var label in chunk.Lines.SelectMany(l => new[] { l.Speaker, l.Listener }).Distinct(StringComparer.Ordinal))
             if (chars.Resolve(label) is { } c && !people.Contains(c)) people.Add(c);
         foreach (var c in chars.MentionedIn(text))
             if (!people.Contains(c)) people.Add(c);
         if (people.Count > 0)
         {
-            sb.AppendLine("## Characters (keep names in English, except the Thai nicknames the style guide gives)");
+            sb.AppendLine("## Characters (keep names in English)");
             foreach (var c in people) sb.AppendLine("- " + FormatCharacter(c));
             sb.AppendLine();
         }
