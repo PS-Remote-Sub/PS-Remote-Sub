@@ -58,6 +58,28 @@ public class SpeakerSplitterTests
     [InlineData("Officer Number Two: Hold it.", "Officer Number Two")]
     public void CapitalisedName_IsALabel(string line, string name) => Assert.Equal(name, Split(En, L(line, 10))[0].Name);
 
+    [Theory]
+    [InlineData("Ant & Bee: this is a key", "Ant & Bee", "this is a key")]
+    [InlineData("Mr. Ant & Mrs. Bee: Hi.", "Mr. Ant & Mrs. Bee", "Hi.")]
+    public void AmpersandName_IsALabel(string line, string name, string text) =>
+        Assert.Equal([(name, text)], Split(En, L(line, 10)));
+
+    [Theory]
+    [InlineData("& Bee: hi")]
+    [InlineData("Ant &: hi")]
+    [InlineData("ant & bee: this is a key")]
+    [InlineData("Officer Number Two & Officer Number Three: hold it")]
+    public void AmpersandMalformed_NotALabel(string line) => Assert.Null(Split(En, L(line, 10))[0].Name);
+
+    [Fact]
+    public void Japanese_AmpersandName() =>
+        Assert.Equal([("アント & ビー", "どこ")], Split(SourceLanguages.Get("ja"), L("アント & ビー：どこ", 10)));
+
+    [Fact]
+    public void SpeakerLinesOnly_KeepsAmpersandName() =>
+        Assert.Equal("Ant & Bee", Assert.Single(SpeakerSplitter.SpeakerLinesOnly(
+            SpeakerSplitter.Split([L("Ant & Bee: this is a key", 10)], En), true)).Name);
+
     [Fact]
     public void Japanese_FullWidthColon() =>
         Assert.Equal([("ルシア", "どこへ行くの")], Split(SourceLanguages.Get("ja"), L("ルシア：どこへ行くの", 10)));

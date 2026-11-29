@@ -20,10 +20,14 @@ public static partial class SpeakerSplitter
 
     // One to three words, each capitalised ("Mattia", "Mr. Smith", "LUCIA"), so a sentence before a colon
     // ("Remember this:", "He said:") is not a name.
-    [GeneratedRegex(@"^(?<name>\p{Lu}" + WordTail + @"(?: \p{Lu}" + WordTail + @"){0,2})\s*[:：]\s*(?<rest>\S.*)$")]
+    private const string CasedGroup = @"\p{Lu}" + WordTail + @"(?: \p{Lu}" + WordTail + @"){0,2}";
+    private const string UncasedGroup = @"\p{L}" + WordTail + @"(?: \p{L}" + WordTail + @"){0,2}";
+
+    // A name, or two names joined by " & " for a pair speaking together ("Ant & Bee").
+    [GeneratedRegex(@"^(?<name>" + CasedGroup + @"(?: & " + CasedGroup + @")?)\s*[:：]\s*(?<rest>\S.*)$")]
     private static partial Regex CasedLabel();
 
-    [GeneratedRegex(@"^(?<name>\p{L}" + WordTail + @"(?: \p{L}" + WordTail + @"){0,2})\s*[:：]\s*(?<rest>\S.*)$")]
+    [GeneratedRegex(@"^(?<name>" + UncasedGroup + @"(?: & " + UncasedGroup + @")?)\s*[:：]\s*(?<rest>\S.*)$")]
     private static partial Regex UncasedLabel();
 
     [GeneratedRegex(@"^[-–—]\s*\S")]
