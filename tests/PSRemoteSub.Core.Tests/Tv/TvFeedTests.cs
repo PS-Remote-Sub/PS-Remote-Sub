@@ -5,8 +5,8 @@ namespace PSRemoteSub.Core.Tests.Tv;
 
 public sealed class TvFeedTests
 {
-    private static TvZoneView View(string text) => new(TvPlacement.Custom, new RegionFraction(0.1, 0.8, 0.8, 0.1), null, null, 0.04,
-        false, [new TvRow(null, text, null)]);
+    private static TvZoneView View(string text, double size = 0.04, string family = "") => new(TvPlacement.Custom,
+        new RegionFraction(0.1, 0.8, 0.8, 0.1), null, null, size, family, false, [new TvRow(null, text, null)]);
 
     private static (TvFeed Feed, List<TvFeedEvent> Events) Create()
     {
@@ -37,6 +37,24 @@ public sealed class TvFeedTests
         var (feed, events) = Create();
         feed.SetZone("z", View("a"));
         feed.SetZone("z", View("b"));
+        Assert.Equal(2, events.Count);
+    }
+
+    [Fact]
+    public void SetZone_FamilyOnlyChange_RaisesEvent()
+    {
+        var (feed, events) = Create();
+        feed.SetZone("z", View("a", family: "Sarabun"));
+        feed.SetZone("z", View("a", family: "Noto Sans Thai"));
+        Assert.Equal(2, events.Count);
+    }
+
+    [Fact]
+    public void SetZone_SizeOnlyChange_RaisesEvent()
+    {
+        var (feed, events) = Create();
+        feed.SetZone("z", View("a", size: 30));
+        feed.SetZone("z", View("a", size: 40));
         Assert.Equal(2, events.Count);
     }
 

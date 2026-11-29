@@ -19,7 +19,7 @@ public sealed class TvEventsTests : IAsyncLifetime
     public async Task DisposeAsync() => await _server.DisposeAsync();
 
     private static TvZoneView View(string text) => new(TvPlacement.Fit, new RegionFraction(0.1, 0.7, 0.8, 0.2),
-        new RegionFraction(0.1, 0.72, 0.8, 0.1), null, 30, false,
+        new RegionFraction(0.1, 0.72, 0.8, 0.1), null, 30, "", false,
         [new TvRow(new SpeakerTag("Lucia", "#FFD54F"), text, new RegionFraction(0.1, 0.72, 0.8, 0.1))]);
 
     private static TvConfig Config(TvMode mode = TvMode.Cover, string pc = "PC") =>
@@ -61,6 +61,20 @@ public sealed class TvEventsTests : IAsyncLifetime
         Assert.Equal("Lucia", row.GetProperty("speaker").GetProperty("name").GetString());
         Assert.Equal("#FFD54F", row.GetProperty("speaker").GetProperty("color").GetString());
         Assert.Equal(0.8, row.GetProperty("cover").GetProperty("width").GetDouble());
+    }
+
+    [Fact]
+    public async Task TvEvents_ZoneJsonCarriesFontFamilyAndSize()
+    {
+        await using var sse = await SseClient.ConnectAsync(Url("/tv/events"));
+        Assert.Equal("config", (await sse.ReadEventAsync()).Event);
+
+        _feed.SetZone("z", View("one") with { FontSize = 40, FontFamily = "Sarabun" });
+        var (ev, data) = await sse.ReadEventAsync();
+        Assert.Equal("zone", ev);
+        var view = JsonDocument.Parse(data).RootElement.GetProperty("view");
+        Assert.Equal("Sarabun", view.GetProperty("fontFamily").GetString());
+        Assert.Equal(40, view.GetProperty("fontSize").GetDouble());
     }
 
     [Fact]
