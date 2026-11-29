@@ -72,7 +72,8 @@ public static partial class BuildWork
             var e = doc.RootElement;
             lines.Add(new Segment(e.GetProperty("id").GetString()!, e.GetProperty("en").GetString()!,
                 e.GetProperty("scene").GetString()!, e.GetProperty("part").GetString()!,
-                e.TryGetProperty("speaker", out var sp) ? sp.GetString() : null));
+                e.TryGetProperty("speaker", out var sp) ? sp.GetString() : null,
+                e.TryGetProperty("listener", out var li) ? li.GetString() : null));
         }
         return new Chunk(number, lines);
     }
@@ -84,6 +85,7 @@ public static partial class BuildWork
         w.WriteString("scene", s.Scene);
         w.WriteString("part", s.Part);
         if (s.Speaker is not null) w.WriteString("speaker", s.Speaker);
+        if (s.Listener is not null) w.WriteString("listener", s.Listener);
     }
 
     private static byte[] Jsonl<T>(IEnumerable<T> items, Action<Utf8JsonWriter, T> write)

@@ -6,8 +6,9 @@ public static partial class BuildWork
     /// Rewrites <paramref name="libDir"/>/subtitles.jsonl from every chunk whose out file passes, in id order, then manifest.json.
     /// Returns the number of lines written.
     /// </summary>
-    public static int Assemble(string workDir, string libDir, LibraryVersion version)
+    public static int Assemble(string workDir, string libDir, LibraryVersion version, string source = "sonnet")
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(source);
         var lines = new List<(Segment Seg, string Th)>();
         foreach (var n in CheckAll(workDir).Passed)
         {
@@ -24,7 +25,7 @@ public static partial class BuildWork
         {
             w.WriteString("en", x.Seg.En);
             w.WriteString("th", x.Th);
-            w.WriteString("source", "haiku");
+            w.WriteString("source", source);
             w.WriteString("scene", x.Seg.Scene);
             if (x.Seg.Speaker is not null) w.WriteString("speaker", x.Seg.Speaker);
         });

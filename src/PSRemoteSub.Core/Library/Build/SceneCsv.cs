@@ -2,8 +2,8 @@ using System.Text;
 
 namespace PSRemoteSub.Core.Library.Build;
 
-/// <summary>One dialogue row of dialogue_by_scene.csv (only the columns the library build uses).</summary>
-public sealed record SceneRow(string Part, string SceneId, string Speaker, string Text);
+/// <summary>One dialogue row of dialogue_by_scene.csv / dialogue_for_library.csv (only the columns the library build uses).</summary>
+public sealed record SceneRow(string Part, string SceneId, string Speaker, string Text, string? Listener = null);
 
 /// <summary>RFC 4180 reader for the extracted game dialogue CSV.</summary>
 public static class SceneCsv
@@ -16,13 +16,14 @@ public static class SceneCsv
         var header = records.Current;
         if (header.Count > 0) header[0] = header[0].TrimStart('﻿');
         int part = Column(header, "part"), scene = Column(header, "scene_id"), speaker = Column(header, "speaker"), text = Column(header, "text");
-        var need = Math.Max(Math.Max(part, scene), Math.Max(speaker, text));
+        var listener = header.FindIndex(h => string.Equals(h.Trim(), "listener", StringComparison.Ordinal)); // optional
+        var need = Math.Max(Math.Max(Math.Max(part, scene), Math.Max(speaker, text)), listener);
         while (records.MoveNext())
         {
             var r = records.Current;
             if (r.Count == 1 && r[0].Length == 0) continue; // blank line
             if (r.Count <= need) throw new InvalidDataException($"CSV record has {r.Count} fields, needs {need + 1}");
-            yield return new SceneRow(r[part], r[scene], r[speaker], r[text]);
+            yield return new SceneRow(r[part], r[scene], r[speaker], r[text], listener >= 0 && r[listener].Length > 0 ? r[listener] : null);
         }
     }
 

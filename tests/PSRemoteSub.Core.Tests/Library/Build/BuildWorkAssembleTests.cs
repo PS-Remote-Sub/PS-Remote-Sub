@@ -36,7 +36,7 @@ public sealed class BuildWorkAssembleTests : IDisposable
         Assert.NotNull(data);
         Assert.Equal(2, n);
         Assert.Equal(n, data!.Lines.Count);
-        Assert.All(data.Lines, l => Assert.Equal("haiku", l.Source));
+        Assert.All(data.Lines, l => Assert.Equal("sonnet", l.Source));
         Assert.Equal(new[] { "Hey, you.", "Move it" }, data.Lines.Select(l => l.En));
         Assert.Equal("เฮ้ย นาย", data.Lines[0].Th);
         Assert.Equal("m@1", data.Lines[0].Scene);

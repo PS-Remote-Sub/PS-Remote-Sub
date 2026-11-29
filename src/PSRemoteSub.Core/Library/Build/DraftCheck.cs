@@ -31,7 +31,7 @@ public static class DraftCheck
             if (!seen.Add(id)) { problems.Add($"{id}: duplicate (line {i + 1})"); continue; }
             if (th.Contains('\t', StringComparison.Ordinal)) { problems.Add($"{id}: translation contains a TAB"); continue; }
             th = th.Trim();
-            var problem = Content(byId[id].En, th);
+            var problem = Content(byId[id].En, th) ?? SpeakerPrefix(byId[id], th);
             if (problem is not null) problems.Add($"{id}: {problem}");
             else got[id] = th;
         }
@@ -51,6 +51,15 @@ public static class DraftCheck
         ("In Albanian:", "(ภาษาแอลเบเนีย)"), ("In Portuguese:", "(ภาษาโปรตุเกส)"), ("In Serbian:", "(ภาษาเซอร์เบีย)"),
         ("Unknown Language:", "(ภาษาอื่น)"),
     ];
+
+    /// <summary><c>show</c> prints who speaks next to each line; a translation must not repeat it ("Jason: …", "Lucia → Jason …").</summary>
+    private static string? SpeakerPrefix(Segment seg, string th)
+    {
+        if (seg.Speaker is null || seg.En.StartsWith(seg.Speaker, StringComparison.OrdinalIgnoreCase)) return null;
+        var rest = th.AsSpan(th.StartsWith(seg.Speaker, StringComparison.OrdinalIgnoreCase) ? seg.Speaker.Length : 0).TrimStart();
+        return rest.Length < th.Length && (rest.StartsWith(":") || rest.StartsWith("→") || rest.StartsWith("->"))
+            ? "starts with the speaker name; write only the translation" : null;
+    }
 
     private static string? Content(string en, string th)
     {
