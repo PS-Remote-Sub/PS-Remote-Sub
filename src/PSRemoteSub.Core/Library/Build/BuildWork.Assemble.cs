@@ -26,7 +26,6 @@ public static partial class BuildWork
             w.WriteString("en", x.Seg.En);
             w.WriteString("th", x.Th);
             w.WriteString("source", source);
-            w.WriteString("scene", x.Seg.Scene);
             if (x.Seg.Speaker is not null) w.WriteString("speaker", x.Seg.Speaker);
         });
         File.Move(tmp, path, overwrite: true);

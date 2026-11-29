@@ -39,7 +39,7 @@ public sealed class BuildWorkAssembleTests : IDisposable
         Assert.All(data.Lines, l => Assert.Equal("sonnet", l.Source));
         Assert.Equal(new[] { "Hey, you.", "Move it" }, data.Lines.Select(l => l.En));
         Assert.Equal("เฮ้ย นาย", data.Lines[0].Th);
-        Assert.Equal("m@1", data.Lines[0].Scene);
+        Assert.Null(data.Lines[0].Scene); // the library carries no scene
         Assert.Equal("Jason", data.Lines[0].Speaker);
         Assert.Equal("20261122.1", data.Version.ToString());
         Assert.Equal(data.LinesSha256, data.Sha256);
