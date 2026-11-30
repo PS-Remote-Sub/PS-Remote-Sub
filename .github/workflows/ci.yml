@@ -28,8 +28,16 @@ jobs:
       - name: Test macOS project (Mac facts skip)
         run: dotnet test tests/PSRemoteSub.MacOS.Tests -c Release --no-build
 
+  # One leg per Mac architecture: Apple Silicon (arm64) and Intel (x86_64). The Intel leg is the only place the
+  # x64 build is run for real, so keep both legs identical.
   mac:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, rid: osx-arm64, arch: arm64 }
+          - { os: macos-15-intel, rid: osx-x64, arch: x86_64 }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -43,3 +51,19 @@ jobs:
         run: dotnet test tests/PSRemoteSub.Web.Tests -c Release --no-build --filter "Category!=Perf"
       - name: Test macOS
         run: dotnet test tests/PSRemoteSub.MacOS.Tests -c Release --no-build --filter "Category!=Perf"
+      # Publish and wrap exactly as release.yml does, then prove the bundle really is this leg's architecture
+      # (a stale or cross-arch dylib would only fail on a user's Mac) and that the ad-hoc seal verifies.
+      - name: Publish and build .app bundle
+        run: |
+          dotnet publish src/PSRemoteSub.App -c Release -f net10.0 -r ${{ matrix.rid }} --self-contained -o publish-mac
+          bash tools/mac/make-app.sh publish-mac out 0.0.0-ci
+      - name: Verify architecture and signature
+        run: |
+          set -euo pipefail
+          macos="out/PS Remote Sub.app/Contents/MacOS"
+          for f in PSRemoteSub.App libPSRemoteSubMac.dylib; do
+            got=$(lipo -archs "$macos/$f")
+            echo "$f: $got"
+            [ "$got" = "${{ matrix.arch }}" ] || { echo "expected ${{ matrix.arch }}" >&2; exit 1; }
+          done
+          codesign --verify --deep --strict -v "out/PS Remote Sub.app"
