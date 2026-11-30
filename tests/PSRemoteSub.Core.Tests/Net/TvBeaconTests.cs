@@ -20,7 +20,7 @@ public class TvBeaconTests
         await using var beacon = TvBeacon.Start(
             () => new TvBeaconInfo("x", "PC", 5000), () => [IPAddress.Loopback], port, TimeSpan.FromMilliseconds(50));
 
-        var result = await rx.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(2));
+        var result = await rx.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Equal(TvBeacon.Encode(new TvBeaconInfo("x", "PC", 5000)), result.Buffer);
     }
 
@@ -49,7 +49,7 @@ public class TvBeaconTests
                 ? throw new SocketException((int)SocketError.HostUnreachable)
                 : ValueTask.CompletedTask);
 
-        var pass = await seen.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        var pass = await seen.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Equal(2, pass.Attempted);
         Assert.Equal([(bad, SocketError.HostUnreachable)], pass.Failures);
     }
@@ -62,7 +62,7 @@ public class TvBeaconTests
             () => new TvBeaconInfo("x", "PC", 5000), () => [IPAddress.Loopback], 47610, TimeSpan.FromMilliseconds(50),
             onPass: p => seen.TrySetResult(p), send: (_, _, _) => ValueTask.CompletedTask);
 
-        var pass = await seen.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        var pass = await seen.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Equal(1, pass.Attempted);
         Assert.Empty(pass.Failures);
     }

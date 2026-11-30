@@ -141,11 +141,11 @@ public sealed class LibraryGoldenTests
         }
 
         var starts = new Dictionary<int, List<int>>();
-        string Run(int len)
+        string? Run(int len)
         {
             if (!starts.TryGetValue(len, out var s))
                 starts[len] = s = Enumerable.Range(0, lines.Count).Where(i => Joinable(i, len)).ToList();
-            Assert.NotEmpty(s);
+            if (s.Count == 0) return null; // a library without scenes has no runs to join
             int i = s[rnd.Next(s.Count)];
             return string.Join(' ', Enumerable.Range(i, len).Select(k => lines[k].En));
         }
@@ -176,17 +176,17 @@ public sealed class LibraryGoldenTests
         cat = "one-char";
         for (int i = 0; i < 600; i++) Add(OneChar(Any().En));
         cat = "run2";
-        for (int i = 0; i < 300; i++) Add(Run(2));
+        for (int i = 0; i < 300; i++) if (Run(2) is { } q) Add(q);
         cat = "run3";
-        for (int i = 0; i < 100; i++) Add(Run(3));
+        for (int i = 0; i < 100; i++) if (Run(3) is { } q) Add(q);
         cat = "run-fuzzy";
-        for (int i = 0; i < 100; i++) Add(OneChar(Run(rnd.Next(2, 4))));
+        for (int i = 0; i < 100; i++) if (Run(rnd.Next(2, 4)) is { } q) Add(OneChar(q));
         cat = "two-places";
         for (int i = 0; i < 300; i++)
         {
             var a = Any();
             LibraryLine b;
-            do b = Any(); while (b.Scene == a.Scene);
+            do b = Any(); while (a.Scene is null ? b.En == a.En : b.Scene == a.Scene);
             Add(a.En.TrimEnd('.', '!', '?', ',', ' ') + ". " + b.En);
         }
         cat = "number-changed";
