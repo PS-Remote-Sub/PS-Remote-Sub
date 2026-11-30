@@ -68,7 +68,7 @@ jobs:
       matrix:
         include:
           - { os: macos-latest, rid: osx-arm64, arch: arm64, suffix: arm64, channel: osx }
-          - { os: macos-15-intel, rid: osx-x64, arch: x86_64, suffix: x64, channel: osx-x64 }
+          - { os: macos-26-intel, rid: osx-x64, arch: x86_64, suffix: x64, channel: osx-x64 }
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
