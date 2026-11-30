@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: make-app.sh <publishDir> <outDir> <version>
-# Wraps a `dotnet publish` output (osx-arm64) into "<outDir>/PS Remote Sub.app" and ad-hoc signs it.
+# Wraps a `dotnet publish` output (osx-arm64 or osx-x64) into "<outDir>/PS Remote Sub.app" and ad-hoc signs it.
 set -euo pipefail
 
 if [ "$#" -ne 3 ]; then
