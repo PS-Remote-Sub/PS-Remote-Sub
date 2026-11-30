@@ -55,11 +55,21 @@ jobs:
           vpk upload github --repoUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --publish --releaseName "$TAG" --tag "$TAG" --token "$GH_TOKEN"
           gh release upload "$TAG" "PSRemoteSub-$TAG-portable-win-x64.zip" --clobber
 
-  # macOS (Apple Silicon) build. Runs after the Windows job so the GitHub release already exists
+  # macOS builds, one leg per chip. Runs after the Windows job so the GitHub release already exists
   # and vpk can merge the osx assets into it. Ad-hoc signed only: no Developer ID, no notarization.
+  # Apple Silicon keeps Velopack's default channel `osx` so installs that predate the Intel build keep updating;
+  # Intel gets its own channel `osx-x64` (releases.osx-x64.json), so an Intel app never sees an arm64 package.
+  # The legs run one at a time because both `vpk upload --merge` into the same GitHub release.
   release-mac:
     needs: release
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - { os: macos-latest, rid: osx-arm64, arch: arm64, suffix: arm64, channel: osx }
+          - { os: macos-15-intel, rid: osx-x64, arch: x86_64, suffix: x64, channel: osx-x64 }
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: write
     env:
@@ -82,11 +92,20 @@ jobs:
       - name: Publish
         run: |
           TAG="${GITHUB_REF_NAME}"
-          dotnet publish src/PSRemoteSub.App -c Release -f net10.0 -r osx-arm64 --self-contained -p:RepositoryUrl="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -p:Version="${TAG#v}" -o publish-mac
+          dotnet publish src/PSRemoteSub.App -c Release -f net10.0 -r ${{ matrix.rid }} --self-contained -p:RepositoryUrl="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -p:Version="${TAG#v}" -o publish-mac
       - name: Build .app bundle
         run: |
           TAG="${GITHUB_REF_NAME}"
           bash tools/mac/make-app.sh publish-mac out "${TAG#v}"
+      # A stale or cross-arch dylib would only fail on a user's Mac, so check both native files here.
+      - name: Verify architecture
+        run: |
+          set -euo pipefail
+          for f in PSRemoteSub.App libPSRemoteSubMac.dylib; do
+            got=$(lipo -archs "out/PS Remote Sub.app/Contents/MacOS/$f")
+            echo "$f: $got"
+            [ "$got" = "${{ matrix.arch }}" ] || { echo "expected ${{ matrix.arch }}" >&2; exit 1; }
+          done
       # Keep the vpk version equal to the Velopack package version in Directory.Packages.props.
       - name: Install vpk
         run: dotnet tool install -g vpk --version 1.2.161
@@ -96,20 +115,22 @@ jobs:
       - name: Pack installer
         run: |
           TAG="${GITHUB_REF_NAME}"
-          vpk pack -u PSRemoteSub -v "${TAG#v}" -p "out/PS Remote Sub.app" -e PSRemoteSub.App --packTitle "PS Remote Sub" -i src/PSRemoteSub.App/Assets/app.icns --signAppIdentity "-" --signEntitlements tools/mac/PSRemoteSub.entitlements
+          vpk pack -u PSRemoteSub -v "${TAG#v}" -p "out/PS Remote Sub.app" -e PSRemoteSub.App --channel "${{ matrix.channel }}" --packTitle "PS Remote Sub" -i src/PSRemoteSub.App/Assets/app.icns --signAppIdentity "-" --signEntitlements tools/mac/PSRemoteSub.entitlements
       - name: Verify signatures
         run: |
           set -euo pipefail
+          ls Releases
           check=$(mktemp -d)
-          ditto -x -k Releases/PSRemoteSub-osx-Portable.zip "$check/zip"
+          # vpk names its files after the channel: PSRemoteSub-osx-* for arm64, PSRemoteSub-osx-x64-* for Intel.
+          ditto -x -k "Releases/PSRemoteSub-${{ matrix.channel }}-Portable.zip" "$check/zip"
           codesign --verify --deep --strict -v "$check/zip/PS Remote Sub.app"
-          pkgutil --expand-full Releases/PSRemoteSub-osx-Setup.pkg "$check/pkg"
+          pkgutil --expand-full "Releases/PSRemoteSub-${{ matrix.channel }}-Setup.pkg" "$check/pkg"
           codesign --verify --deep --strict -v "$(find "$check/pkg" -maxdepth 4 -name '*.app' -print -quit)"
           codesign --verify --deep --strict -v "out/PS Remote Sub.app"
       - name: Zip portable build
-        run: ditto -c -k --keepParent "out/PS Remote Sub.app" "PSRemoteSub-${GITHUB_REF_NAME}-portable-osx-arm64.zip"
+        run: ditto -c -k --keepParent "out/PS Remote Sub.app" "PSRemoteSub-${GITHUB_REF_NAME}-portable-osx-${{ matrix.suffix }}.zip"
       - name: Upload to GitHub release
         run: |
           TAG="${GITHUB_REF_NAME}"
-          vpk upload github --repoUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --merge --releaseName "$TAG" --tag "$TAG" --token "$GH_TOKEN"
-          gh release upload "$TAG" "PSRemoteSub-$TAG-portable-osx-arm64.zip" --clobber
+          vpk upload github --repoUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --merge --channel "${{ matrix.channel }}" --releaseName "$TAG" --tag "$TAG" --token "$GH_TOKEN"
+          gh release upload "$TAG" "PSRemoteSub-$TAG-portable-osx-${{ matrix.suffix }}.zip" --clobber

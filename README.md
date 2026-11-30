@@ -23,10 +23,12 @@
 
 ## ติดตั้งบน macOS
 
-ต้องใช้ macOS 13 ขึ้นไป, Mac แบบ Apple Silicon (M1 ขึ้นไป) เท่านั้น และ **PS Remote Play สำหรับ Mac** ดาวน์โหลดจากหน้า **Releases** ของ GitHub
+ต้องใช้ macOS 13 ขึ้นไป, Mac แบบ Apple Silicon (M1 ขึ้นไป) หรือ Intel และ **PS Remote Play สำหรับ Mac** ดาวน์โหลดจากหน้า **Releases** ของ GitHub
 
-- **ตัวติดตั้ง (`PSRemoteSub-osx-Setup.pkg`)** — ติดตั้งแอปลง Applications และอัปเดตตัวเองได้ (เช็ก release ใหม่จาก GitHub ตอนเปิด แล้วถามก่อนอัปเดต)
-- **Portable (`PSRemoteSub-vX.Y.Z-portable-osx-arm64.zip`)** — แตก zip แล้วย้าย `PS Remote Sub.app` ไปไว้ที่ใดก็ได้ ไม่อัปเดตเอง
+ต้องเลือกไฟล์ให้ตรงกับชิปของเครื่อง: เมนู Apple → **เกี่ยวกับ Mac เครื่องนี้ (About This Mac)** ถ้าช่อง **ชิป (Chip)** เป็น Apple M… ใช้ไฟล์ Apple Silicon ถ้าช่อง **โปรเซสเซอร์ (Processor)** เป็น Intel ใช้ไฟล์ Intel
+
+- **ตัวติดตั้ง** — ติดตั้งแอปลง Applications และอัปเดตตัวเองได้ (เช็ก release ใหม่จาก GitHub ตอนเปิด แล้วถามก่อนอัปเดต): Apple Silicon `PSRemoteSub-osx-Setup.pkg`, Intel `PSRemoteSub-osx-x64-Setup.pkg`
+- **Portable** — แตก zip แล้วย้าย `PS Remote Sub.app` ไปไว้ที่ใดก็ได้ ไม่อัปเดตเอง: Apple Silicon `PSRemoteSub-vX.Y.Z-portable-osx-arm64.zip`, Intel `PSRemoteSub-vX.Y.Z-portable-osx-x64.zip`
 
 **เปิดครั้งแรก:** แอปยังไม่ผ่าน notarization ของ Apple macOS จึงอาจไม่ยอมเปิด ให้ไปที่ **System Settings → Privacy & Security** เลื่อนลงแล้วกด **Open Anyway** ข้างชื่อแอป แล้วยืนยันอีกครั้ง
 
@@ -310,10 +312,12 @@ Download from the GitHub **Releases** page (Windows 10 build 19041 or later, 64-
 
 ## Install on macOS
 
-Requires macOS 13 or later, an Apple Silicon Mac (M1 or newer) only, and **PS Remote Play for Mac**. Download from the GitHub **Releases** page.
+Requires macOS 13 or later, an Apple Silicon (M1 or newer) or Intel Mac, and **PS Remote Play for Mac**. Download from the GitHub **Releases** page.
 
-- **Installer (`PSRemoteSub-osx-Setup.pkg`):** installs the app into Applications and self-updates (checks GitHub for a new release on startup and asks before updating).
-- **Portable (`PSRemoteSub-vX.Y.Z-portable-osx-arm64.zip`):** unzip and move `PS Remote Sub.app` anywhere. Does not self-update.
+Pick the file that matches your Mac's chip: Apple menu → **About This Mac**. If **Chip** reads Apple M…, use the Apple Silicon file; if **Processor** reads Intel, use the Intel file.
+
+- **Installer:** installs the app into Applications and self-updates (checks GitHub for a new release on startup and asks before updating). Apple Silicon: `PSRemoteSub-osx-Setup.pkg`; Intel: `PSRemoteSub-osx-x64-Setup.pkg`.
+- **Portable:** unzip and move `PS Remote Sub.app` anywhere. Does not self-update. Apple Silicon: `PSRemoteSub-vX.Y.Z-portable-osx-arm64.zip`; Intel: `PSRemoteSub-vX.Y.Z-portable-osx-x64.zip`.
 
 **First launch:** the app is not notarized by Apple, so macOS may refuse to open it. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the app's name, then confirm.
 
