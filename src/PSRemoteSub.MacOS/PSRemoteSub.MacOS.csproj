@@ -4,6 +4,14 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <SwiftPackageDir>$(MSBuildThisFileDirectory)../../native/macos</SwiftPackageDir>
   </PropertyGroup>
+  <!-- The Swift dylib's architecture follows the .NET RID (osx-x64 -> x86_64, osx-arm64 -> arm64); without a RID it
+       follows the machine running the build. -->
+  <PropertyGroup>
+    <SwiftArch Condition="'$(RuntimeIdentifier)' == 'osx-x64'">x86_64</SwiftArch>
+    <SwiftArch Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">arm64</SwiftArch>
+    <SwiftArch Condition="'$(SwiftArch)' == '' And '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64'">x86_64</SwiftArch>
+    <SwiftArch Condition="'$(SwiftArch)' == ''">arm64</SwiftArch>
+  </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="PSRemoteSub.MacOS.Tests" />
     <ProjectReference Include="..\PSRemoteSub.Core\PSRemoteSub.Core.csproj" />
@@ -15,19 +23,19 @@
   <!-- Builds libPSRemoteSubMac.dylib (incremental on the Swift sources) and ships it next to the managed output.
        Skipped off macOS so the project still compiles. The bin path is asked of SwiftPM because it differs per build system. -->
   <Target Name="BuildSwift" BeforeTargets="BeforeBuild;AssignTargetPaths" Condition="$([MSBuild]::IsOSPlatform('OSX'))"
-          Inputs="@(SwiftSource)" Outputs="$(SwiftPackageDir)/.build/swift.stamp">
-    <Exec Command="swift build -c release --arch arm64 --package-path &quot;$(SwiftPackageDir)&quot;" IgnoreStandardErrorWarningFormat="true" />
-    <Touch Files="$(SwiftPackageDir)/.build/swift.stamp" AlwaysCreate="true" />
+          Inputs="@(SwiftSource)" Outputs="$(SwiftPackageDir)/.build/$(SwiftArch)/swift.stamp">
+    <Exec Command="swift build -c release --arch $(SwiftArch) --scratch-path &quot;$(SwiftPackageDir)/.build/$(SwiftArch)&quot; --package-path &quot;$(SwiftPackageDir)&quot;" IgnoreStandardErrorWarningFormat="true" />
+    <Touch Files="$(SwiftPackageDir)/.build/$(SwiftArch)/swift.stamp" AlwaysCreate="true" />
   </Target>
   <Target Name="IncludeSwiftDylib" BeforeTargets="BeforeBuild;AssignTargetPaths" DependsOnTargets="BuildSwift"
           Condition="$([MSBuild]::IsOSPlatform('OSX'))">
-    <Exec Command="swift build -c release --arch arm64 --package-path &quot;$(SwiftPackageDir)&quot; --show-bin-path"
+    <Exec Command="swift build -c release --arch $(SwiftArch) --scratch-path &quot;$(SwiftPackageDir)/.build/$(SwiftArch)&quot; --package-path &quot;$(SwiftPackageDir)&quot; --show-bin-path"
           ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreStandardErrorWarningFormat="true">
       <Output TaskParameter="ConsoleOutput" PropertyName="SwiftBinPath" />
     </Exec>
     <ItemGroup>
       <None Include="$(SwiftBinPath.Trim())/libPSRemoteSubMac.dylib" Link="libPSRemoteSubMac.dylib"
-            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+            CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" />
     </ItemGroup>
   </Target>
 </Project>

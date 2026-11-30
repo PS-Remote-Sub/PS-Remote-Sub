@@ -64,6 +64,12 @@
     <ProjectReference Include="..\PSRemoteSub.Windows\PSRemoteSub.Windows.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <!-- The SDK strips RuntimeIdentifier from referenced projects, so hand the target architecture over explicitly:
+         the MacOS project builds libPSRemoteSubMac.dylib for it. Without a RID (plain build) it follows the machine. -->
     <ProjectReference Include="..\PSRemoteSub.MacOS\PSRemoteSub.MacOS.csproj" />
+    <ProjectReference Update="..\PSRemoteSub.MacOS\PSRemoteSub.MacOS.csproj" AdditionalProperties="SwiftArch=x86_64"
+                      Condition="'$(RuntimeIdentifier)' == 'osx-x64'" />
+    <ProjectReference Update="..\PSRemoteSub.MacOS\PSRemoteSub.MacOS.csproj" AdditionalProperties="SwiftArch=arm64"
+                      Condition="'$(RuntimeIdentifier)' == 'osx-arm64'" />
   </ItemGroup>
 </Project>
