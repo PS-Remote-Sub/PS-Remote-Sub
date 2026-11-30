@@ -18,7 +18,7 @@ public sealed class TvViewsTests
         var zone = new OcrZone { CaptionRegion = new(0.1, 0.7, 0.8, 0.2) };
         var r0 = new RegionFraction(0.1, 0.7, 0.8, 0.1);
         var r1 = new RegionFraction(0.1, 0.8, 0.8, 0.1);
-        var view = TvViews.From(zone, Line("a\nb", true, null, [new SpeakerTag("Lucia", "#FFFFFF"), null], [r0, r1]), 0.04, 1920, 1080);
+        var view = TvViews.From(zone, Line("a\nb", true, null, [new SpeakerTag("Lucia", "#FFFFFF"), null], [r0, r1]), 0.04, "Leelawadee UI", 1920, 1080);
 
         Assert.NotNull(view);
         Assert.Equal(2, view.Rows.Count);
@@ -35,19 +35,19 @@ public sealed class TvViewsTests
     public void Views_NoCurrentLine_ReturnsNull()
     {
         var zone = new OcrZone { CaptionRegion = new(0.1, 0.7, 0.8, 0.2) };
-        Assert.Null(TvViews.From(zone, null, 0.04, 1920, 1080));
-        Assert.Null(TvViews.From(zone, Line("a"), 0.04, 0, 1080));
+        Assert.Null(TvViews.From(zone, null, 0.04, "Leelawadee UI", 1920, 1080));
+        Assert.Null(TvViews.From(zone, Line("a"), 0.04, "Leelawadee UI", 0, 1080));
     }
 
     [Fact]
     public void Views_NoCaptionOrOcrBox_ReturnsNull() =>
-        Assert.Null(TvViews.From(new OcrZone(), Line("a"), 0.04, 1920, 1080));
+        Assert.Null(TvViews.From(new OcrZone(), Line("a"), 0.04, "Leelawadee UI", 1920, 1080));
 
     [Fact]
     public void Views_FitZone_MapsPlacementAndKeepsOcrBox()
     {
         var zone = new OcrZone { Placement = OverlayPlacement.Fit, Region = new(0.1, 0.8, 0.8, 0.1) };
-        var view = TvViews.From(zone, Line("a", false, new RegionFraction(0.2, 0.8, 0.6, 0.1)), 0.04, 1920, 1080);
+        var view = TvViews.From(zone, Line("a", false, new RegionFraction(0.2, 0.8, 0.6, 0.1)), 0.04, "Leelawadee UI", 1920, 1080);
 
         Assert.NotNull(view);
         Assert.Equal(TvPlacement.Fit, view.Placement);
@@ -61,6 +61,25 @@ public sealed class TvViewsTests
     public void Views_EqualInputs_GiveEqualViews()
     {
         var zone = new OcrZone { CaptionRegion = new(0.1, 0.7, 0.8, 0.2) };
-        Assert.Equal(TvViews.From(zone, Line("a"), 0.04, 1920, 1080), TvViews.From(zone, Line("a"), 0.04, 1920, 1080));
+        Assert.Equal(TvViews.From(zone, Line("a"), 0.04, "Leelawadee UI", 1920, 1080), TvViews.From(zone, Line("a"), 0.04, "Leelawadee UI", 1920, 1080));
+    }
+
+    [Fact]
+    public void Views_CarriesFontFamily()
+    {
+        var zone = new OcrZone { CaptionRegion = new(0.1, 0.7, 0.8, 0.2) };
+        var view = TvViews.From(zone, Line("a"), 28, "Sarabun", 1920, 1080);
+        Assert.Equal("Sarabun", view!.FontFamily);
+    }
+
+    [Fact]
+    public void Views_FontSizeFlowsThrough()
+    {
+        var zone = new OcrZone { CaptionRegion = new(0.1, 0.7, 0.8, 0.2) };
+        var small = TvViews.From(zone, Line("a"), 20, "Sarabun", 1920, 1080)!;
+        var big = TvViews.From(zone, Line("a"), 50, "Sarabun", 1920, 1080)!;
+        Assert.Equal(20, small.FontSize);
+        Assert.Equal(50, big.FontSize);
+        Assert.NotEqual(small, big);
     }
 }

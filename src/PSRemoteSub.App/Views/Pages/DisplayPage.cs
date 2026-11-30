@@ -7,6 +7,7 @@ using Avalonia.Media;
 using PSRemoteSub.Core.Input;
 using PSRemoteSub.Core.Pipeline;
 using PSRemoteSub.Core.Settings;
+using PSRemoteSub.Core.Tv;
 
 namespace PSRemoteSub.App.Views.Pages;
 
@@ -55,8 +56,7 @@ public sealed class DisplayPage : SettingsPage
     {
         try
         {
-            _fonts = [.. FontManager.Current.SystemFonts.Select(f => f.Name).Distinct()
-                .Order(StringComparer.CurrentCultureIgnoreCase)];
+            _fonts = TvBundledFonts.WithBundled(FontManager.Current.SystemFonts.Select(f => f.Name).Distinct());
         }
         catch (Exception)
         {

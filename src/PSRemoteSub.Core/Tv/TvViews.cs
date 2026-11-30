@@ -11,7 +11,7 @@ public static class TvViews
     /// The zone's current line as the TV draws it, or null when there is no line, no caption box, or the client size is unknown.
     /// Every rectangle is mapped from the client area to the game frame.
     /// </summary>
-    public static TvZoneView? From(OcrZone zone, OverlayLine? current, double fontSize, int clientWidth, int clientHeight)
+    public static TvZoneView? From(OcrZone zone, OverlayLine? current, double fontSize, string fontFamily, int clientWidth, int clientHeight)
     {
         ArgumentNullException.ThrowIfNull(zone);
         if (current is null || clientWidth <= 0 || clientHeight <= 0 || zone.GetCaptionRegion() is not { } caption)
@@ -23,6 +23,6 @@ public static class TvViews
             .Select(r => new TvRow(r.Speaker, r.Text, Map(r.Cover)))
             .ToList();
         return new TvZoneView(zone.Placement == OverlayPlacement.Fit ? TvPlacement.Fit : TvPlacement.Custom,
-            Map(caption)!, Map(zone.Region), Map(current.Bounds), fontSize, current.AwaitingAi, rows);
+            Map(caption)!, Map(zone.Region), Map(current.Bounds), fontSize, fontFamily, current.AwaitingAi, rows);
     }
 }

@@ -149,7 +149,7 @@ internal sealed class OverlayController(OverlayWindow window, Func<GameProfile> 
         // _suppressed gates below. Pausing hides it too (SetPaused already cleared the lines; the check covers a late call).
         TvZoneView? tvView = null;
         if (zone is not null && _target is { IsMinimized: false } tvTarget)
-            tvView = TvViews.From(zone, _paused ? null : current, profile.FontSize,
+            tvView = TvViews.From(zone, _paused ? null : current, profile.FontSize, profile.FontFamily ?? "",
                 tvTarget.ClientScreenRect.Width, tvTarget.ClientScreenRect.Height);
         tvSink(zoneId, tvView);
         string? text = current?.Text ?? (ShowsStatus ? StatusCopy.OverlayError(_status, _paused, pictureSource(), selectRegionHotkey()) : null);

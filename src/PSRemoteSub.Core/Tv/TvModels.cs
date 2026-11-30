@@ -17,14 +17,14 @@ public sealed record TvRow(SpeakerTag? Speaker, string Text, RegionFraction? Cov
 /// content so an unchanged view is recognised as equal.
 /// </summary>
 public sealed record TvZoneView(TvPlacement Placement, RegionFraction CaptionBox, RegionFraction? OcrBox, RegionFraction? Bounds,
-    double FontSize, bool Provisional, IReadOnlyList<TvRow> Rows)
+    double FontSize, string FontFamily, bool Provisional, IReadOnlyList<TvRow> Rows)
 {
     public bool Equals(TvZoneView? other) =>
         other is not null && Placement == other.Placement && CaptionBox == other.CaptionBox && OcrBox == other.OcrBox
-        && Bounds == other.Bounds && FontSize.Equals(other.FontSize) && Provisional == other.Provisional
+        && Bounds == other.Bounds && FontSize.Equals(other.FontSize) && string.Equals(FontFamily, other.FontFamily, StringComparison.Ordinal) && Provisional == other.Provisional
         && Rows.SequenceEqual(other.Rows);
 
-    public override int GetHashCode() => HashCode.Combine(Placement, CaptionBox, OcrBox, Bounds, FontSize, Provisional, Rows.Count);
+    public override int GetHashCode() => HashCode.Combine(Placement, CaptionBox, OcrBox, Bounds, FontSize, FontFamily, Provisional, Rows.Count);
 }
 
 /// <summary>
